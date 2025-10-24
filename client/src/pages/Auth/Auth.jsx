@@ -32,20 +32,23 @@ const AuthForm = ({ type }) => {
         }
         setLoading(true);
         try {
-            const endpoint = type === 'signup' ? '/auth/signup' : '/auth/login';
+            // Remove the leading slash as baseURL already includes it
+            const endpoint = type === 'signup' ? 'auth/signup' : 'auth/login';
             const response = await apiClient.post(endpoint, formData);
-            toast.success(response.data.message || 'Success!');
-            if(type === 'signup'){
-                navigate('/login')
-            }
-            if (type === 'login') {
-                updateUser(response.data)
-                //localStorage.setItem('userData', JSON.stringify(response.data));
-                // Save token in cookies
-                const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
-                const expires = "expires=" + date.toUTCString();
-                document.cookie = `jwt=${response.data.token}; path=/; ${expires}`;
-                navigate('/')
+            
+            if (response.data) {
+                toast.success(response.data.message || 'Success!');
+                
+                if (type === 'signup') {
+                    navigate('/login');
+                } else if (type === 'login') {
+                    updateUser(response.data);
+                    // Save token in cookies
+                    const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
+                    const expires = "expires=" + date.toUTCString();
+                    document.cookie = `jwt=${response.data.token}; path=/; ${expires}`;
+                    navigate('/');
+                }
             }
         } catch (error) {
             toast.error(error.response?.data?.message || 'Something went wrong!');

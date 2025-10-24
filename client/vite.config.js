@@ -7,19 +7,19 @@ import { NodeModulesPolyfillPlugin } from '@esbuild-plugins/node-modules-polyfil
 export default defineConfig({
   plugins: [
     react(),
-    tailwindcss(), 
-   ],
+    tailwindcss(),
+  ],
   optimizeDeps: {
     esbuildOptions: {
       define: {
-        global: 'globalThis'  // Correct polyfill for 'global'
+        global: 'globalThis',
       },
       plugins: [
         NodeGlobalsPolyfillPlugin({
-          buffer: true,
-          process: true
+          process: true,
+          buffer: false // Disable buffer polyfill here as we'll handle it separately
         }),
-        NodeModulesPolyfillPlugin()  // Required for `stream`, `crypto`, etc.
+        NodeModulesPolyfillPlugin()
       ]
     }
   },
@@ -31,6 +31,14 @@ export default defineConfig({
     }
   },
   define: {
-    global: "window" // Critical fix for `global is not defined`
+    'process.env': {},
+    global: 'globalThis',
+    'process.browser': true,
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
+  },
+  build: {
+    commonjsOptions: {
+      transformMixedEsModules: true,
+    },
   }
 });

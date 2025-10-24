@@ -24,21 +24,34 @@ const PORT = process.env.PORT || 3000;
 const server = createServer(app);
 
 // 🌍 Allowed frontend origins for CORS (Cross-Origin Resource Sharing)
-const allowedOrigins = [process.env.FRONTEND_URL]; 
-console.log(allowedOrigins); // Debugging: Check if the frontend URL is loaded properly
+const allowedOrigins = [
+  'http://localhost:5173', // Vite default dev server
+  'http://127.0.0.1:5173', // Alternative localhost
+  process.env.FRONTEND_URL
+].filter(Boolean); // Remove any undefined values
+
+console.log('Allowed CORS origins:', allowedOrigins);
 
 // 🔧 Middleware to handle CORS
 app.use(cors({
-  origin: function (origin, callback) { 
-    if (!origin || allowedOrigins.includes(origin)) { 
-      callback(null, true); // ✅ Allow the request if it's from an allowed origin
-    } else {
-      callback(new Error('Not allowed by CORS')); // ❌ Block requests from unknown origins
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
     }
+    return callback(null, true);
   },
-  credentials: true, // ✅ Allow sending cookies with requests
-  methods: ['GET', 'POST', 'PUT', 'DELETE'], // ✅ Allow these HTTP methods
+  credentials: true, // Allow sending cookies with requests
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Include OPTIONS for preflight
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['Content-Length', 'X-Foo', 'X-Bar']
 }));
+
+// Handle preflight requests
+app.options('*', cors());
 
 // 🛠 Middleware for handling JSON requests and cookies
 app.use(express.json()); // Enables parsing of JSON request bodies
